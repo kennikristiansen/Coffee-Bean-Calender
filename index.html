@@ -30,7 +30,6 @@ svg.w path{cursor:pointer;stroke:var(--card);stroke-width:1}
 <nav><button id="t-cal"></button><button id="t-day"></button><button id="t-ins"></button></nav>
 <div id="v"></div>
 </main>
-<script src="config.js"></script>
 <script>
 const CATS=[["Fruity","Frugtig","#d94a62",["blackberry|brombær","raspberry|hindbær","blueberry|blåbær","strawberry|jordbær","raisin|rosin","prune|svesker","coconut|kokos","cherry|kirsebær","pomegranate|granatæble","pineapple|ananas","grape|drue","apple|æble","peach|fersken","pear|pære","grapefruit|grapefrugt","orange|appelsin","lemon|citron","lime|lime"]],
 ["Sour/Fermented","Syrlig/Gæret","#d6a21c",["citric acid|citronsyre","malic acid|æblesyre","winey|vinagtig","whiskey|whisky","fermented|gæret","overripe|overmoden"]],
@@ -60,7 +59,7 @@ let S={days:{},lang:"da"},cur=new Date().getMonth()==11?Math.min(24,Math.max(1,n
 try{const r=localStorage.getItem("hb2026");if(r)S=JSON.parse(r)}catch(e){}
 const mig=()=>{S.lang=S.lang||"da";for(const n in S.days){const d=S.days[n];if(d.origin&&!d.country){d.country=d.origin}if(!d.tags)d.tags=[]}};mig();
 // ⬇⬇ SUPABASE (valgfri synk). Udfyld de to linjer, eller lad dem være tomme for kun at gemme i browseren.
-const {SUPA_URL:_U="",SUPA_KEY=""}=window.HB_CONFIG||{},SUPA_URL=_U.trim().replace(/\/rest\/v1\/?$/,"").replace(/\/+$/,"");  // hentes fra config.js
+const {SUPA_URL:_U="",SUPA_KEY=""}={SUPA_URL:"https://ljmyfxzudqodpkjziqgw.supabase.co",SUPA_KEY:"sb_publishable_Q60afrHKFFTFUXd2GKLKCQ_agOHaZXg"},SUPA_URL=_U.trim().replace(/\/rest\/v1\/?$/,"").replace(/\/+$/,"");  // Supabase-opsætning (rettes kun her)
 // ⬆⬆
 let CODE="";try{CODE=localStorage.getItem("hb_code")||""}catch(e){}
 const SY={da:{on:"Slå synk til (ny kode)",code:"Din synk-kode (indtast den på dine andre enheder)",join:"Brug eksisterende kode",use:"Brug kode",off:"Slå synk fra",ok:"✓ Synkroniseret",err:"⚠ Synk fejlede (data er stadig gemt lokalt)",title:"Synk mellem enheder",short:"Koden skal være mindst 20 tegn."},en:{on:"Turn on sync (new code)",code:"Your sync code (enter it on your other devices)",join:"Use existing code",use:"Use code",off:"Turn off sync",ok:"✓ Synced",err:"⚠ Sync failed (data is still saved locally)",title:"Sync between devices",short:"The code must be at least 20 characters."}};
