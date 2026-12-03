@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Holy Bean Advent Log</title>
+<style>
+:root{--bg:#faf6f0;--card:#fff;--tx:#2b211b;--mu:#8a7b70;--ln:#e6dccf;--ac:#7a4a2b;--ok:#2f8f5b;--bad:#c4463d;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1c1613;--card:#272019;--tx:#f1e8de;--mu:#a69789;--ln:#3a3029;--ac:#d9a066;--ok:#4fc283;--bad:#ef6f65;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#1c1613;--card:#272019;--tx:#f1e8de;--mu:#a69789;--ln:#3a3029;--ac:#d9a066;--ok:#4fc283;--bad:#ef6f65;color-scheme:dark}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:860px;margin:0 auto;padding:16px}
+h1{font-size:22px;margin:0 0 2px}h2{font-size:16px;margin:18px 0 8px}.mu{color:var(--mu);font-size:13px}
+nav{display:flex;gap:6px;margin:12px 0}nav button,.btn{border:1px solid var(--ln);background:var(--card);color:var(--tx);border-radius:10px;padding:8px 14px;font:inherit;cursor:pointer}
+nav button.on,.btn.pri{background:var(--ac);color:var(--bg);border-color:var(--ac)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:8px}
+.door{border:1px solid var(--ln);background:var(--card);border-radius:12px;padding:10px 6px;text-align:center;cursor:pointer;color:var(--tx);font:inherit}
+.door b{display:block;font-size:20px}.door span{font-size:12px;color:var(--mu)}.door.today{outline:2px solid var(--ac)}
+.card{background:var(--card);border:1px solid var(--ln);border-radius:14px;padding:14px;margin-bottom:12px}
+.f{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+label{display:block;font-size:12px;color:var(--mu)}input,textarea,select{width:100%;font:inherit;color:var(--tx);background:var(--bg);border:1px solid var(--ln);border-radius:8px;padding:7px 9px}
+textarea{min-height:64px;resize:vertical}input[type=range]{padding:0}
+.seg{display:flex;gap:6px}.seg button{flex:1;border:1px solid var(--ln);background:var(--bg);color:var(--tx);border-radius:8px;padding:8px 0;cursor:pointer;font:inherit}.seg button.on{background:var(--ac);color:var(--bg)}
+svg.w{width:100%;height:auto;max-width:620px;display:block;margin:auto}svg.w text{font-size:8.5px;fill:#fff;pointer-events:none;font-family:inherit}
+svg.w path{cursor:pointer;stroke:var(--card);stroke-width:1}
+.bar{display:grid;grid-template-columns:110px 1fr 70px;gap:8px;align-items:center;margin:4px 0;font-size:13px}
+.track{position:relative;height:14px;background:var(--bg);border-radius:7px}.track i{position:absolute;top:0;height:14px;border-radius:7px}.track u{position:absolute;left:50%;top:-2px;height:18px;border-left:1px solid var(--mu)}
+.big{font-size:30px;font-weight:700}.pill{display:inline-block;background:var(--bg);border:1px solid var(--ln);border-radius:20px;padding:1px 9px;margin:2px;font-size:12px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media(max-width:620px){.two{grid-template-columns:1fr}.bar{grid-template-columns:90px 1fr 60px}}
+</style></head><body><main>
+<div style="display:flex;justify-content:space-between;align-items:flex-start"><h1 id="h1"></h1><button class="btn" id="lg"></button></div><div class="mu" id="sub"></div>
+<nav><button id="t-cal"></button><button id="t-day"></button><button id="t-ins"></button></nav>
+<div id="v"></div>
+</main>
+<script>
+const CATS=[["Fruity","Frugtig","#d94a62",["blackberry|brombær","raspberry|hindbær","blueberry|blåbær","strawberry|jordbær","raisin|rosin","prune|svesker","coconut|kokos","cherry|kirsebær","pomegranate|granatæble","pineapple|ananas","grape|drue","apple|æble","peach|fersken","pear|pære","grapefruit|grapefrugt","orange|appelsin","lemon|citron","lime|lime"]],
+["Sour/Fermented","Syrlig/Gæret","#d6a21c",["citric acid|citronsyre","malic acid|æblesyre","winey|vinagtig","whiskey|whisky","fermented|gæret","overripe|overmoden"]],
+["Green","Grøn","#5a9e3c",["olive oil|olivenolie","peapod|ærteskal","herb-like|urteagtig","hay-like|høagtig"]],
+["Roasted","Ristet","#9a6a3a",["tobacco|tobak","smoky|røget","ashy|askeagtig","malt|malt","grain|korn"]],
+["Spices","Krydderi","#c0502c",["pepper|peber","anise|anis","nutmeg|muskat","cinnamon|kanel","clove|nelliker"]],
+["Nutty/Cocoa","Nød/Kakao","#8a5a44",["peanuts|peanuts","hazelnut|hasselnød","almond|mandel","chocolate|chokolade","dark chocolate|mørk chokolade"]],
+["Sweet","Sød","#e08a2e",["molasses|melasse","maple syrup|ahornsirup","caramelized|karamel","honey|honning","vanilla|vanilje","brown sugar|brun farin"]],
+["Floral","Blomster","#b0569c",["black tea|sort te","chamomile|kamille","rose|rose","jasmine|jasmin"]]];
+const LEAVES=[],LV={};CATS.forEach(c=>c[3].forEach(s=>{const[n,da]=s.split("|"),l={n,da,cat:c[0],col:c[2]};LEAVES.push(l);LV[n]=l}));
+const ALIAS={tea:"black tea",te:"black tea",caramel:"caramelized",karamel:"caramelized",choco:"chocolate",cocoa:"chocolate",kakao:"chocolate",citrus:"orange",floral:"jasmine",blomst:"jasmine",blomster:"jasmine",berry:"blueberry",berries:"blueberry",bær:"blueberry",nutty:"hazelnut",nut:"hazelnut",nød:"hazelnut",nødder:"hazelnut"};
+const CO=[["Ethiopia","Etiopien",9,40],["Kenya","Kenya",0.5,38],["Colombia","Colombia",4,-73],["Brazil","Brasilien",-10,-52],["Guatemala","Guatemala",15.5,-90.5],["Costa Rica","Costa Rica",10,-84],["Honduras","Honduras",14.8,-86.5],["El Salvador","El Salvador",13.7,-88.9],["Nicaragua","Nicaragua",12.8,-85],["Panama","Panama",8.5,-80],["Peru","Peru",-9,-75],["Bolivia","Bolivia",-16.5,-64],["Ecuador","Ecuador",-1.5,-78],["Mexico","Mexico",23,-102],["Venezuela","Venezuela",7,-66],["Jamaica","Jamaica",18.1,-77.3],["Rwanda","Rwanda",-2,29.9],["Burundi","Burundi",-3.4,29.9],["Uganda","Uganda",1.3,32.3],["Tanzania","Tanzania",-6.4,34.9],["DR Congo","Congo",-2,23.6],["Malawi","Malawi",-13.5,34],["Zambia","Zambia",-13,28],["Cameroon","Cameroun",6,12.5],["Yemen","Yemen",15.5,48],["Indonesia","Indonesien",-2,115],["India","Indien",21,78],["Vietnam","Vietnam",14,108],["Thailand","Thailand",15,101],["Laos","Laos",19,102.5],["China","Kina",25,101],["Nepal","Nepal",28.4,84],["Philippines","Filippinerne",12.9,122],["Papua New Guinea","Papua Ny Guinea",-6.3,144],["Hawaii","Hawaii",20,-157]];
+const CK={};CO.forEach(c=>{CK[c[0].toLowerCase()]=c;CK[c[1].toLowerCase()]=c});
+CK["sumatra"]=CK["java"]=CK["indonesia"];CK["congo"]=CK["dr congo"];
+const canon=s=>CK[(s||"").trim().toLowerCase()]||null;
+const LAND=[[[-168,66],[-140,70],[-110,72],[-85,70],[-62,60],[-55,50],[-67,44],[-76,35],[-81,25],[-97,26],[-97,18],[-88,16],[-83,9],[-78,8],[-86,11],[-92,14],[-105,20],[-115,30],[-124,40],[-125,50],[-140,60]],
+[[-78,8],[-72,12],[-62,10],[-50,0],[-35,-6],[-40,-22],[-48,-28],[-58,-38],[-66,-46],[-69,-54],[-74,-50],[-72,-35],[-71,-18],[-81,-6],[-80,0]],
+[[-17,21],[-10,32],[10,37],[32,31],[43,12],[51,12],[40,-3],[40,-15],[35,-25],[20,-35],[12,-17],[9,-1],[9,4],[-8,4],[-17,14]],
+[[-10,37],[-9,43],[-1,46],[4,51],[8,55],[10,58],[5,62],[15,69],[28,71],[40,67],[40,55],[30,46],[28,41],[22,37],[12,38],[8,44],[3,43]],
+[[28,41],[40,55],[40,67],[60,70],[100,77],[140,72],[170,68],[180,65],[160,55],[140,45],[130,35],[122,30],[120,22],[108,17],[106,10],[100,13],[100,2],[98,8],[92,22],[80,10],[73,18],[67,25],[57,25],[52,16],[43,13],[35,28]],
+[[114,-22],[122,-18],[136,-12],[142,-11],[153,-26],[148,-38],[138,-35],[115,-34]],
+[[95,5],[98,4],[106,-6],[104,-6],[95,3]],[[105,-6],[114,-7],[114,-8.5],[105,-7]],[[109,1],[117,7],[119,1],[116,-4],[110,-3]],[[131,-1],[141,-3],[150,-10],[141,-9],[132,-3]]];
+const T={da:{title:"Holy Bean Adventslog",sub:"Bedøm hver låge, noter din bryg, og find ud af hvilke smage du bedst kan lide.",cal:"Kalender",day:"Dag",ins:"Indsigt",rated:"Bedømt",avg:"Dit vægtede gennemsnit",exp:"Eksportér / importér data",imp:"Importér indsat data",badData:"Det ligner ikke gyldige data.",info:"Bønneinfo",country:"Land",region:"Region",alt:"Højde (moh)",process:"Proces (vasket, natural…)",official:"Tastenotes fra posen (lyser op på hjulet)",officialPh:"fx blåbær, jasmin, brun farin",addf:"Tilføj felt:",name:"Navn",producer:"Producent / farm",variety:"Varietal",wheel:"Smagshjul",wheelHint:"Tryk på de smage du kan smage. Smage du skriver i tekstfelterne lyser automatisk op.",verdict:"Din dom",rating:"Bedømmelse",notRated:"ikke bedømt",brewQ:"Hvor godt bryggede jeg den? (dårlig bryg = bedømmelsen vægter mindre)",bq:["Fejlbrygget","Meh","OK","God","Perfekt"],method:"Brygmetode",methodPh:"Vælg eller skriv selv",recipe:"Opskrift",brewNote:"Brygnote (hvad gik godt/skidt)",tasteNote:"Smagsnoter (hvad oplevede jeg)",w1:"Brygtillid",w2:"→ denne dag vægter",w3:"i din smagsanalyse",w4:" (lav, så en dårlig kop trækker ikke dens smage ned)",none:"Bedøm nogle dage først, så dukker din smagsprofil op her.",lean:"Du hælder mod",noFav:"Ingen klare favoritter endnu.",less:"Mindre din ting:",exp2:"Hver smags score er gennemsnittet af de dage den optrådte, vægtet efter hvor godt du bryggede og trukket let mod dit samlede gennemsnit, så én dag ikke afgør alt. Søjler viser forskel fra dit gennemsnit.",prefw:"Dit præferencehjul",prefh:"Grøn = over dit gennemsnit, rød = under, grå = ikke smagt endnu.",fam:"Smagsfamilier",notes:"Smagsnoter",proc:"Proces",orig:"Land",map:"Kort over dine kaffer",mapH:"Cirklerne er farvet efter hvor godt du kan lide landet (grøn = over dit gennemsnit, rød = under). Størrelsen viser antal kaffer.",unpl:"Ikke placeret på kortet:",few:"For lidt data endnu.",avgL:"Brygvægtet gennemsnit",bm:["V60","Chemex","Kalita Wave","AeroPress","Stempelkande","Espresso","Mokkakande","Cold brew","Filterbryg (maskine)","Clever Dripper"]},
+en:{title:"Holy Bean Advent Log",sub:"Rate each door, log how you brewed it, and find out which flavours you really like.",cal:"Calendar",day:"Day",ins:"Insights",rated:"Rated",avg:"Your weighted average",exp:"Export / import data",imp:"Import pasted data",badData:"That doesn’t look like valid data.",info:"Bean info",country:"Country",region:"Region",alt:"Altitude (masl)",process:"Process (washed, natural…)",official:"Tasting notes from the bag (they light up on the wheel)",officialPh:"e.g. blueberry, jasmine, brown sugar",addf:"Add field:",name:"Name",producer:"Producer / farm",variety:"Variety",wheel:"Tasting wheel",wheelHint:"Tap flavours you taste. Notes found in the text fields are highlighted automatically.",verdict:"Your verdict",rating:"Rating",notRated:"not rated",brewQ:"How well did I brew it? (bad brew = this rating counts less)",bq:["Botched","Meh","OK","Good","Nailed"],method:"Brew method",methodPh:"Pick or type your own",recipe:"Recipe",brewNote:"Brew note (what went wrong or right)",tasteNote:"Tasting notes (what I experienced)",w1:"Brew confidence",w2:"→ this day counts with weight",w3:"in your preference analysis",w4:" (low, so a bad cup won’t drag its flavours down much)",none:"Rate a few days first and your flavour profile will appear here.",lean:"You lean towards",noFav:"No clear favourites yet.",less:"Less your thing:",exp2:"Each flavour’s score is the average of the days it appeared in, weighted by how well you brewed, then pulled gently towards your overall average so one day can’t decide everything. Bars show the difference from your average.",prefw:"Your preference wheel",prefh:"Green = above your average, red = below, grey = not tasted yet.",fam:"Flavour families",notes:"Flavour notes",proc:"Process",orig:"Country",map:"Map of your coffees",mapH:"Circles are coloured by how much you like the country (green = above your average, red = below). Size shows number of coffees.",unpl:"Not placed on the map:",few:"Not enough data yet.",avgL:"Brew-weighted average",bm:["V60","Chemex","Kalita Wave","AeroPress","French press","Espresso","Moka pot","Cold brew","Batch brew","Clever Dripper"]}};
+const WQ=[0,.25,.45,.65,.85,1],K=1,EX=["name","producer","variety"];
+let S={days:{},lang:"da"},cur=new Date().getMonth()==11?Math.min(24,Math.max(1,new Date().getDate())):1,tab="cal";
+try{const r=localStorage.getItem("hb2026");if(r)S=JSON.parse(r)}catch(e){}
+const mig=()=>{S.lang=S.lang||"da";for(const n in S.days){const d=S.days[n];if(d.origin&&!d.country){d.country=d.origin}if(!d.tags)d.tags=[]}};mig();
+// ⬇⬇ SUPABASE (valgfri synk). Udfyld de to linjer, eller lad dem være tomme for kun at gemme i browseren.
+const SUPA_URL="",SUPA_KEY="";
+// ⬆⬆
+let CODE="";try{CODE=localStorage.getItem("hb_code")||""}catch(e){}
+const SY={da:{on:"Slå synk til (ny kode)",code:"Din synk-kode (indtast den på dine andre enheder)",join:"Brug eksisterende kode",use:"Brug kode",off:"Slå synk fra",ok:"✓ Synkroniseret",err:"⚠ Synk fejlede (data er stadig gemt lokalt)",title:"Synk mellem enheder",short:"Koden skal være mindst 20 tegn."},en:{on:"Turn on sync (new code)",code:"Your sync code (enter it on your other devices)",join:"Use existing code",use:"Use code",off:"Turn off sync",ok:"✓ Synced",err:"⚠ Sync failed (data is still saved locally)",title:"Sync between devices",short:"The code must be at least 20 characters."}};
+const sy=k=>SY[S.lang][k];
+const setMsg=k=>{const e=document.getElementById("sy");if(e)e.textContent=sy(k)};
+const rpc=async(f,b)=>{const r=await fetch(SUPA_URL+"/rest/v1/rpc/"+f,{method:"POST",headers:{"Content-Type":"application/json",apikey:SUPA_KEY,Authorization:"Bearer "+SUPA_KEY},body:JSON.stringify(b)});if(!r.ok)throw new Error(r.status);const x=await r.text();return x?JSON.parse(x):null};
+let pt;const push=()=>{if(!SUPA_URL||!CODE)return;clearTimeout(pt);pt=setTimeout(async()=>{try{await rpc("hb_set",{p_code:CODE,p_data:S,p_updated:S.updated||0});setMsg("ok")}catch(e){setMsg("err")}},1200)};
+async function pull(){if(!SUPA_URL||!CODE)return;try{const r=await rpc("hb_get",{p_code:CODE});
+ if(r&&r.days&&(r.updated||0)>(S.updated||0)){S=r;mig();try{localStorage.setItem("hb2026",JSON.stringify(S))}catch(e){}view()}else if(!r||(r.updated||0)<(S.updated||0))push();setMsg("ok")}catch(e){setMsg("err")}}
+const save=()=>{S.updated=Date.now();try{localStorage.setItem("hb2026",JSON.stringify(S))}catch(e){}push()};
+function syncUI(){if(!SUPA_URL)return"";
+ if(CODE)return`<h2>${sy("title")}</h2><label>${sy("code")}</label><input readonly value="${CODE}" onclick="this.select()"><div class="mu" style="margin:6px 0"><span id="sy"></span></div><button class="btn" id="so">${sy("off")}</button>`;
+ return`<h2>${sy("title")}</h2><button class="btn pri" id="sg">${sy("on")}</button><div style="margin-top:8px"><label>${sy("join")}</label><input id="sc2"><button class="btn" id="sj" style="margin-top:6px">${sy("use")}</button></div>`}
+function bindSync(){const g=i=>document.getElementById(i),setC=c=>{CODE=c;try{c?localStorage.setItem("hb_code",c):localStorage.removeItem("hb_code")}catch(e){}};
+ if(g("sg"))g("sg").onclick=()=>{setC([...crypto.getRandomValues(new Uint8Array(16))].map(b=>b.toString(16).padStart(2,"0")).join(""));save();view()};
+ if(g("sj"))g("sj").onclick=()=>{const c=g("sc2").value.trim();if(c.length<20){alert(sy("short"));return}setC(c);view();pull()};
+ if(g("so"))g("so").onclick=()=>{setC("");view()}}
+const t=k=>T[S.lang][k],nm=l=>S.lang=="da"?l.da:l.n,cn=c=>S.lang=="da"?c[1]:c[0],cat2=n=>{const c=CATS.find(x=>x[0]==n);return c?(S.lang=="da"?c[1]:c[0]):n};
+const D=n=>S.days[n]||(S.days[n]={rating:null,bq:4,tags:[]});
+const esc=s=>String(s||"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function auto(d){const x=((d.official||"")+" "+(d.notes||"")).toLowerCase(),o=new Set();
+ LEAVES.forEach(l=>{if(x.includes(l.n)||x.includes(l.da))o.add(l.n)});Object.keys(ALIAS).forEach(k=>{if(new RegExp("(^|[^a-zæøå])"+k+"($|[^a-zæøå])").test(x))o.add(ALIAS[k])});return o}
+const tagsOf=d=>new Set([...(d.tags||[]),...auto(d)]);
+function mu(){let s=0,w=0;for(const n in S.days){const d=S.days[n];if(d.rating!=null){const x=WQ[d.bq||4];s+=x*d.rating;w+=x}}return w?s/w:null}
+function stats(keyFn){const m=mu(),g={};if(m==null)return[];
+ for(const n in S.days){const d=S.days[n];if(d.rating==null)continue;const x=WQ[d.bq||4];
+  for(const k of keyFn(d)){if(!k)continue;const a=g[k]||(g[k]={k,s:0,w:0,n:0});a.s+=x*d.rating;a.w+=x;a.n++}}
+ return Object.values(g).map(a=>({...a,v:(a.s+K*m)/(a.w+K),d:(a.s+K*m)/(a.w+K)-m})).sort((a,b)=>b.d-a.d)}
+function wheel(fillFn,tail){
+ const N=LEAVES.length,st=360/N,cx=310,cy=310,P=(r,a)=>[cx+r*Math.sin(a*Math.PI/180),cy-r*Math.cos(a*Math.PI/180)];
+ const seg=(r1,r2,a1,a2)=>{const l=a2-a1>180?1:0,p=(r,a)=>P(r,a).map(v=>v.toFixed(1)).join(" ");return`M${p(r2,a1)}A${r2} ${r2} 0 ${l} 1 ${p(r2,a2)}L${p(r1,a2)}A${r1} ${r1} 0 ${l} 0 ${p(r1,a1)}Z`};
+ const lab=(s,r,a,sz)=>{const[x,y]=P(r,a);let rot=a-90;if(a>180)rot+=180;return`<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" transform="rotate(${rot.toFixed(1)} ${x.toFixed(1)} ${y.toFixed(1)})" text-anchor="middle" dominant-baseline="middle" style="font-size:${sz}px">${s}</text>`};
+ let h='<svg class="w" viewBox="0 0 620 620">',i=0;
+ CATS.forEach(c=>{const a1=i*st,a2=(i+c[3].length)*st,f=fillFn(c[0],c[2],true);
+  h+=`<path d="${seg(70,150,a1,a2)}" fill="${f[0]}" fill-opacity="${f[1]}"/>`+lab(cat2(c[0]),110,(a1+a2)/2,9);
+  c[3].forEach((s,j)=>{const n=s.split("|")[0],b1=(i+j)*st,f2=fillFn(n,c[2],false);
+   h+=`<path d="${seg(152,305,b1,b1+st)}" fill="${f2[0]}" fill-opacity="${f2[1]}" data-n="${n}"/>`+lab(nm(LV[n]),228,b1+st/2,8)});i+=c[3].length});
+ return h+"</svg>"}
+function view(){document.getElementById("h1").textContent="☕ "+t("title");document.getElementById("sub").textContent=t("sub");
+ document.getElementById("lg").textContent=S.lang=="da"?"🇩🇰 DA":"🇬🇧 EN";
+ ["cal","day","ins"].forEach(k=>{const b=document.getElementById("t-"+k);b.textContent=t(k);b.className=tab==k?"on":""});
+ const v=document.getElementById("v");if(tab=="cal"){cal(v);bindSync()}else if(false)0;else if(tab=="day")day(v);else ins(v)}
+document.getElementById("lg").onclick=()=>{S.lang=S.lang=="da"?"en":"da";save();view()};
+["cal","day","ins"].forEach(k=>document.getElementById("t-"+k).onclick=()=>{tab=k;view()});
+function cal(v){const m=mu(),rated=Object.values(S.days).filter(d=>d.rating!=null).length,td=new Date();
+ let h=`<div class="card"><span class="mu">${t("rated")}</span> <b>${rated}/24</b> · <span class="mu">${t("avg")}</span> <b>${m==null?"–":m.toFixed(1)}</b>
+ <div><button class="btn" id="ex">${t("exp")}</button></div><div id="io"></div>${syncUI()}</div><div class="grid">`;
+ for(let n=1;n<=24;n++){const d=S.days[n]||{},r=d.rating;
+  const bg=r==null?"":`background:color-mix(in srgb,${r>=6?"var(--ok)":"var(--bad)"} ${Math.round(Math.abs(r-5.5)*14)}%,var(--card))`;
+  h+=`<button class="door ${n==td.getDate()&&td.getMonth()==11?"today":""}" style="${bg}" data-n="${n}"><b>${n}</b><span>${esc(d.name||d.country||"—")}${r!=null?" · "+r:""}</span></button>`}
+ v.innerHTML=h+"</div>";
+ v.querySelectorAll(".door").forEach(b=>b.onclick=()=>{cur=+b.dataset.n;tab="day";view()});
+ document.getElementById("ex").onclick=()=>{document.getElementById("io").innerHTML=`<textarea id="ta">${esc(JSON.stringify(S))}</textarea><button class="btn pri" id="im">${t("imp")}</button>`;
+  document.getElementById("im").onclick=()=>{try{const o=JSON.parse(document.getElementById("ta").value);if(o&&o.days){S=o;mig();save();view()}}catch(e){alert(t("badData"))}}}}
+function day(v){const d=D(cur),inp=(k,l,ph)=>`<div><label>${l}</label><input data-f="${k}" ${ph?`placeholder="${ph}"`:""} value="${esc(d[k])}"></div>`;
+ d.show=d.show||[];const shown=EX.filter(k=>d.show.includes(k)||d[k]),hidden=EX.filter(k=>!shown.includes(k));
+ let h=`<div class="seg" style="margin-bottom:10px"><button id="pv">← ${t("day")} ${Math.max(1,cur-1)}</button><button class="on">${t("day")} ${cur}</button><button id="nx">${t("day")} ${Math.min(24,cur+1)} →</button></div>
+ <div class="card"><h2 style="margin-top:0">${t("info")}</h2><div class="f">
+ <div><label>${t("country")}</label><input list="cl" data-f="country" value="${esc(d.country)}"><datalist id="cl">${CO.map(c=>`<option value="${cn(c)}">`).join("")}</datalist></div>
+ ${inp("region",t("region"))}${inp("altitude",t("alt"))}${inp("process",t("process"))}${shown.map(k=>inp(k,t(k))).join("")}</div>
+ <label style="margin-top:10px">${t("official")}</label><input data-f="official" placeholder="${t("officialPh")}" value="${esc(d.official)}">
+ ${hidden.length?`<div style="margin-top:10px" class="mu">${t("addf")} ${hidden.map(k=>`<button class="btn" data-add="${k}" style="padding:3px 10px;margin:2px">+ ${t(k)}</button>`).join("")}</div>`:""}</div>
+ <div class="card"><h2 style="margin-top:0">${t("wheel")}</h2><div class="mu">${t("wheelHint")}</div><div id="wh"></div></div>
+ <div class="card"><h2 style="margin-top:0">${t("verdict")}</h2>
+ <label>${t("rating")}: <b id="rv">${d.rating==null?t("notRated"):d.rating+"/10"}</b></label><input type="range" min="1" max="10" step="0.5" id="rt" value="${d.rating==null?5:d.rating}">
+ <label style="margin-top:12px">${t("brewQ")}</label>
+ <div class="seg" id="bq">${[1,2,3,4,5].map(i=>`<button data-q="${i}" class="${(d.bq||4)==i?"on":""}">${t("bq")[i-1]}</button>`).join("")}</div>
+ <div class="f" style="margin-top:12px"><div><label>${t("method")}</label><input list="bm" data-f="method" placeholder="${t("methodPh")}" value="${esc(d.method)}"><datalist id="bm">${t("bm").map(x=>`<option value="${x}">`).join("")}</datalist></div>${inp("recipe",t("recipe"),"15 g / 250 g, 93°C, 2:45")}</div>
+ <label style="margin-top:10px">${t("brewNote")}</label><textarea data-f="brew">${esc(d.brew)}</textarea>
+ <label style="margin-top:10px">${t("tasteNote")}</label><textarea data-f="notes">${esc(d.notes)}</textarea>
+ <div id="sc" style="margin-top:10px"></div></div>`;
+ v.innerHTML=h;
+ const draw=()=>{const g=tagsOf(d),el=document.getElementById("wh");
+  el.innerHTML=wheel((n,c,cat)=>cat?[c,CATS.find(x=>x[0]==n)[3].some(s=>g.has(s.split("|")[0]))?1:.3]:[c,g.has(n)?1:.2]);
+  el.querySelectorAll("path[data-n]").forEach(p=>p.onclick=()=>{const n=p.dataset.n,i=d.tags.indexOf(n);i<0?d.tags.push(n):d.tags.splice(i,1);save();draw()});
+  document.getElementById("sc").innerHTML=[...g].map(x=>`<span class="pill">${nm(LV[x])}</span>`).join("")+score(d)};
+ draw();
+ v.querySelectorAll("[data-f]").forEach(i=>i.oninput=()=>{d[i.dataset.f]=i.value;save();draw()});
+ v.querySelectorAll("[data-add]").forEach(b=>b.onclick=()=>{d.show.push(b.dataset.add);save();view()});
+ const rt=document.getElementById("rt");rt.oninput=()=>{d.rating=+rt.value;document.getElementById("rv").textContent=d.rating+"/10";save();draw()};
+ v.querySelectorAll("#bq button").forEach(b=>b.onclick=()=>{d.bq=+b.dataset.q;v.querySelectorAll("#bq button").forEach(x=>x.className=x==b?"on":"");save();draw()});
+ document.getElementById("pv").onclick=()=>{cur=Math.max(1,cur-1);view()};document.getElementById("nx").onclick=()=>{cur=Math.min(24,cur+1);view()}}
+function score(d){if(d.rating==null)return"";const w=WQ[d.bq||4];return`<div class="mu" style="margin-top:8px">${t("w1")} ${Math.round(w*100)}% ${t("w2")} ${w.toFixed(2)} ${t("w3")}${w<.65?t("w4"):""}.</div>`}
+function bars(list,fmt){if(!list.length)return`<div class="mu">${t("few")}</div>`;const mx=Math.max(1,...list.map(a=>Math.abs(a.d)));
+ return list.map(a=>{const p=Math.abs(a.d)/mx*50,pos=a.d>=0;return`<div class="bar"><span>${esc(fmt?fmt(a.k):a.k)}</span><div class="track"><u></u><i style="${pos?"left:50%":"right:50%"};width:${p}%;background:var(--${pos?"ok":"bad"})"></i></div><span class="mu">${a.d>=0?"+":""}${a.d.toFixed(1)} · ${a.n}×</span></div>`}).join("")}
+function mapSvg(){const st={},un=new Set();
+ stats(d=>{const c=canon(d.country);if(!c&&d.country&&d.rating!=null)un.add(d.country);return[c?c[0]:""]}).forEach(a=>st[a.k]=a);
+ const X=lo=>(lo+180)*2,Y=la=>(75-la)*2,mx=Math.max(1,...Object.values(st).map(a=>Math.abs(a.d)));
+ let h='<svg viewBox="0 30 720 210" style="width:100%;height:auto">';
+ LAND.forEach(p=>h+=`<polygon points="${p.map(q=>X(q[0])+","+Y(q[1])).join(" ")}" fill="var(--ln)"/>`);
+ CO.forEach(c=>{const a=st[c[0]];if(!a)return;const x=X(c[3]),y=Y(c[2]),r=5+Math.min(6,a.n*1.5);
+  h+=`<circle cx="${x}" cy="${y}" r="${r}" fill="${a.d>=0?"#2f8f5b":"#c4463d"}" fill-opacity="${(.45+.55*Math.min(1,Math.abs(a.d)/mx)).toFixed(2)}" stroke="#fff" stroke-width="1"><title>${cn(c)}: ${a.v.toFixed(1)} (${a.n}×)</title></circle><text x="${x}" y="${y+r+8}" text-anchor="middle" style="font-size:8px;fill:var(--tx)">${cn(c)}</text>`});
+ return h+"</svg>"+(un.size?`<div class="mu">${t("unpl")} ${esc([...un].join(", "))}</div>`:"")}
+function ins(v){const m=mu();if(m==null){v.innerHTML=`<div class="card">${t("none")}</div>`;return}
+ const tg=stats(d=>[...tagsOf(d)]),cats=stats(d=>[...new Set([...tagsOf(d)].map(n=>LV[n].cat))]),pr=stats(d=>[(d.process||"").toLowerCase().trim()]),og=stats(d=>{const c=canon(d.country);return[c?c[0]:(d.country||"").trim()]});
+ const best=tg.slice(0,3).filter(a=>a.d>0),worst=tg.slice(-3).filter(a=>a.d<0).reverse(),tn=a=>nm(LV[a.k]);
+ const ogf=k=>{const c=canon(k);return c?cn(c):k};
+ v.innerHTML=`<div class="card"><div class="mu">${t("avgL")}</div><div class="big">${m.toFixed(1)}<span class="mu"> /10</span></div>
+ <p>${best.length?`${t("lean")} <b>${best.map(tn).join(", ")}</b>.`:t("noFav")} ${worst.length?`${t("less")} <b>${worst.map(tn).join(", ")}</b>.`:""}</p><div class="mu">${t("exp2")}</div></div>
+ <div class="card"><h2 style="margin-top:0">${t("map")}</h2><div class="mu">${t("mapH")}</div>${mapSvg()}</div>
+ <div class="card"><h2 style="margin-top:0">${t("prefw")}</h2><div class="mu">${t("prefh")}</div><div id="pw"></div></div>
+ <div class="two"><div class="card"><h2 style="margin-top:0">${t("fam")}</h2>${bars(cats,cat2)}</div><div class="card"><h2 style="margin-top:0">${t("notes")}</h2>${bars(tg,k=>nm(LV[k]))}</div></div>
+ <div class="two"><div class="card"><h2 style="margin-top:0">${t("proc")}</h2>${bars(pr)}</div><div class="card"><h2 style="margin-top:0">${t("orig")}</h2>${bars(og,ogf)}</div></div>`;
+ const map={};tg.forEach(a=>map[a.k]=a);cats.forEach(a=>map[a.k]=a);const mx=Math.max(1,...tg.map(a=>Math.abs(a.d)));
+ document.getElementById("pw").innerHTML=wheel((n,c)=>{const a=map[n];if(!a)return["#888",.15];return[a.d>=0?"#2f8f5b":"#c4463d",.3+.7*Math.min(1,Math.abs(a.d)/mx)]})}
+view();pull();document.addEventListener("visibilitychange",()=>{if(!document.hidden)pull()});
+</script></body></html>
