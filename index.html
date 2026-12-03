@@ -30,6 +30,7 @@ svg.w path{cursor:pointer;stroke:var(--card);stroke-width:1}
 <nav><button id="t-cal"></button><button id="t-day"></button><button id="t-ins"></button></nav>
 <div id="v"></div>
 </main>
+<script src="config.js"></script>
 <script>
 const CATS=[["Fruity","Frugtig","#d94a62",["blackberry|brombær","raspberry|hindbær","blueberry|blåbær","strawberry|jordbær","raisin|rosin","prune|svesker","coconut|kokos","cherry|kirsebær","pomegranate|granatæble","pineapple|ananas","grape|drue","apple|æble","peach|fersken","pear|pære","grapefruit|grapefrugt","orange|appelsin","lemon|citron","lime|lime"]],
 ["Sour/Fermented","Syrlig/Gæret","#d6a21c",["citric acid|citronsyre","malic acid|æblesyre","winey|vinagtig","whiskey|whisky","fermented|gæret","overripe|overmoden"]],
@@ -59,16 +60,16 @@ let S={days:{},lang:"da"},cur=new Date().getMonth()==11?Math.min(24,Math.max(1,n
 try{const r=localStorage.getItem("hb2026");if(r)S=JSON.parse(r)}catch(e){}
 const mig=()=>{S.lang=S.lang||"da";for(const n in S.days){const d=S.days[n];if(d.origin&&!d.country){d.country=d.origin}if(!d.tags)d.tags=[]}};mig();
 // ⬇⬇ SUPABASE (valgfri synk). Udfyld de to linjer, eller lad dem være tomme for kun at gemme i browseren.
-const SUPA_URL="https://ljmyfxzudqodpkjziqgw.supabase.co/rest/v1", SUPA_KEY="sb_publishable_Q60afrHKFFTFUXd2GKLKCQ_agOHaZXg";
+const {SUPA_URL:_U="",SUPA_KEY=""}=window.HB_CONFIG||{},SUPA_URL=_U.trim().replace(/\/rest\/v1\/?$/,"").replace(/\/+$/,"");  // hentes fra config.js
 // ⬆⬆
 let CODE="";try{CODE=localStorage.getItem("hb_code")||""}catch(e){}
 const SY={da:{on:"Slå synk til (ny kode)",code:"Din synk-kode (indtast den på dine andre enheder)",join:"Brug eksisterende kode",use:"Brug kode",off:"Slå synk fra",ok:"✓ Synkroniseret",err:"⚠ Synk fejlede (data er stadig gemt lokalt)",title:"Synk mellem enheder",short:"Koden skal være mindst 20 tegn."},en:{on:"Turn on sync (new code)",code:"Your sync code (enter it on your other devices)",join:"Use existing code",use:"Use code",off:"Turn off sync",ok:"✓ Synced",err:"⚠ Sync failed (data is still saved locally)",title:"Sync between devices",short:"The code must be at least 20 characters."}};
 const sy=k=>SY[S.lang][k];
-const setMsg=k=>{const e=document.getElementById("sy");if(e)e.textContent=sy(k)};
-const rpc=async(f,b)=>{const r=await fetch(SUPA_URL+"/rest/v1/rpc/"+f,{method:"POST",headers:{"Content-Type":"application/json",apikey:SUPA_KEY,Authorization:"Bearer "+SUPA_KEY},body:JSON.stringify(b)});if(!r.ok)throw new Error(r.status);const x=await r.text();return x?JSON.parse(x):null};
-let pt;const push=()=>{if(!SUPA_URL||!CODE)return;clearTimeout(pt);pt=setTimeout(async()=>{try{await rpc("hb_set",{p_code:CODE,p_data:S,p_updated:S.updated||0});setMsg("ok")}catch(e){setMsg("err")}},1200)};
+let lastErr="";const setMsg=(k,m)=>{lastErr=m||"";const e=document.getElementById("sy");if(e)e.textContent=sy(k)+(m?" – "+m:"")};
+const rpc=async(f,b)=>{const r=await fetch(SUPA_URL+"/rest/v1/rpc/"+f,{method:"POST",headers:{"Content-Type":"application/json",apikey:SUPA_KEY,...(SUPA_KEY.startsWith("eyJ")?{Authorization:"Bearer "+SUPA_KEY}:{})},body:JSON.stringify(b)});if(!r.ok){let m="";try{m=(await r.json()).message||""}catch(e){}throw new Error(r.status+" "+m)}const x=await r.text();return x?JSON.parse(x):null};
+let pt;const push=()=>{if(!SUPA_URL||!CODE)return;clearTimeout(pt);pt=setTimeout(async()=>{try{await rpc("hb_set",{p_code:CODE,p_data:S,p_updated:S.updated||0});setMsg("ok")}catch(e){setMsg("err",e.message)}},1200)};
 async function pull(){if(!SUPA_URL||!CODE)return;try{const r=await rpc("hb_get",{p_code:CODE});
- if(r&&r.days&&(r.updated||0)>(S.updated||0)){S=r;mig();try{localStorage.setItem("hb2026",JSON.stringify(S))}catch(e){}view()}else if(!r||(r.updated||0)<(S.updated||0))push();setMsg("ok")}catch(e){setMsg("err")}}
+ if(r&&r.days&&(r.updated||0)>(S.updated||0)){S=r;mig();try{localStorage.setItem("hb2026",JSON.stringify(S))}catch(e){}view()}else if(!r||(r.updated||0)<(S.updated||0))push();setMsg("ok")}catch(e){setMsg("err",e.message)}}
 const save=()=>{S.updated=Date.now();try{localStorage.setItem("hb2026",JSON.stringify(S))}catch(e){}push()};
 function syncUI(){if(!SUPA_URL)return"";
  if(CODE)return`<h2>${sy("title")}</h2><label>${sy("code")}</label><input readonly value="${CODE}" onclick="this.select()"><div class="mu" style="margin:6px 0"><span id="sy"></span></div><button class="btn" id="so">${sy("off")}</button>`;
