@@ -57,7 +57,7 @@ en:{title:"Holy Bean Advent Log",sub:"Rate each door, log how you brewed it, and
 const WQ=[0,.25,.45,.65,.85,1],K=1,EX=["name","producer","variety"];
 let S={days:{},lang:"da"},cur=new Date().getMonth()==11?Math.min(24,Math.max(1,new Date().getDate())):1,tab="cal";
 try{const r=localStorage.getItem("hb2026");if(r)S=JSON.parse(r)}catch(e){}
-const mig=()=>{S.lang=S.lang||"da";for(const n in S.days){const d=S.days[n];if(d.origin&&!d.country){d.country=d.origin}if(!d.tags)d.tags=[]}};mig();
+const mig=()=>{S.lang=S.lang||"da";for(const n in S.days){const d=S.days[n];if(d.origin&&!d.country)d.country=d.origin;if(!d.entries){d.entries=[];if(d.rating!=null||d.notes||d.brew||d.method||d.recipe||(d.tags&&d.tags.length))d.entries.push({rating:d.rating??null,bq:d.bq||4,tags:d.tags||[],method:d.method||"",recipe:d.recipe||"",brew:d.brew||"",notes:d.notes||"",date:""});["rating","bq","tags","method","recipe","brew","notes"].forEach(k=>delete d[k])}}};mig();
 // ⬇⬇ SUPABASE (valgfri synk). Udfyld de to linjer, eller lad dem være tomme for kun at gemme i browseren.
 const {SUPA_URL:_U="",SUPA_KEY=""}={SUPA_URL:"https://ljmyfxzudqodpkjziqgw.supabase.co",SUPA_KEY:"sb_publishable_Q60afrHKFFTFUXd2GKLKCQ_agOHaZXg"},SUPA_URL=_U.trim().replace(/\/rest\/v1\/?$/,"").replace(/\/+$/,"");  // Supabase-opsætning (rettes kun her)
 // ⬆⬆
@@ -78,15 +78,16 @@ function bindSync(){const g=i=>document.getElementById(i),setC=c=>{CODE=c;try{c?
  if(g("sj"))g("sj").onclick=()=>{const c=g("sc2").value.trim();if(c.length<20){alert(sy("short"));return}setC(c);view();pull()};
  if(g("so"))g("so").onclick=()=>{setC("");view()}}
 const t=k=>T[S.lang][k],nm=l=>S.lang=="da"?l.da:l.n,cn=c=>S.lang=="da"?c[1]:c[0],cat2=n=>{const c=CATS.find(x=>x[0]==n);return c?(S.lang=="da"?c[1]:c[0]):n};
-const D=n=>S.days[n]||(S.days[n]={rating:null,bq:4,tags:[]});
+const D=n=>S.days[n]||(S.days[n]={entries:[]});
 const esc=s=>String(s||"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-function auto(d){const x=((d.official||"")+" "+(d.notes||"")).toLowerCase(),o=new Set();
+function auto(x){x=(x||"").toLowerCase();const o=new Set();
  LEAVES.forEach(l=>{if(x.includes(l.n)||x.includes(l.da))o.add(l.n)});Object.keys(ALIAS).forEach(k=>{if(new RegExp("(^|[^a-zæøå])"+k+"($|[^a-zæøå])").test(x))o.add(ALIAS[k])});return o}
-const tagsOf=d=>new Set([...(d.tags||[]),...auto(d)]);
-function mu(){let s=0,w=0;for(const n in S.days){const d=S.days[n];if(d.rating!=null){const x=WQ[d.bq||4];s+=x*d.rating;w+=x}}return w?s/w:null}
+const tagsOf=(d,e)=>new Set([...(e.tags||[]),...auto((d.official||"")+" "+(e.notes||""))]);
+const ents=()=>{const o=[];for(const n in S.days){const d=S.days[n];(d.entries||[]).forEach(e=>{if(e.rating!=null)o.push({d,e,w:WQ[e.bq||4]})})}return o};
+const dayAvg=d=>{let s=0,w=0,n=0;(d.entries||[]).forEach(e=>{if(e.rating!=null){const x=WQ[e.bq||4];s+=x*e.rating;w+=x;n++}});return w?{v:s/w,n}:null};
+function mu(){let s=0,w=0;ents().forEach(o=>{s+=o.w*o.e.rating;w+=o.w});return w?s/w:null}
 function stats(keyFn){const m=mu(),g={};if(m==null)return[];
- for(const n in S.days){const d=S.days[n];if(d.rating==null)continue;const x=WQ[d.bq||4];
-  for(const k of keyFn(d)){if(!k)continue;const a=g[k]||(g[k]={k,s:0,w:0,n:0});a.s+=x*d.rating;a.w+=x;a.n++}}
+ ents().forEach(o=>{for(const k of keyFn(o.d,o.e)){if(!k)continue;const a=g[k]||(g[k]={k,s:0,w:0,n:0});a.s+=o.w*o.e.rating;a.w+=o.w;a.n++}});
  return Object.values(g).map(a=>({...a,v:(a.s+K*m)/(a.w+K),d:(a.s+K*m)/(a.w+K)-m})).sort((a,b)=>b.d-a.d)}
 function wheel(fillFn,tail){
  const N=LEAVES.length,st=360/N,cx=310,cy=310,P=(r,a)=>[cx+r*Math.sin(a*Math.PI/180),cy-r*Math.cos(a*Math.PI/180)];
@@ -104,49 +105,60 @@ function view(){document.getElementById("h1").textContent="☕ "+t("title");docu
  const v=document.getElementById("v");if(tab=="cal"){cal(v);bindSync()}else if(false)0;else if(tab=="day")day(v);else ins(v)}
 document.getElementById("lg").onclick=()=>{S.lang=S.lang=="da"?"en":"da";save();view()};
 ["cal","day","ins"].forEach(k=>document.getElementById("t-"+k).onclick=()=>{tab=k;view()});
-function cal(v){const m=mu(),rated=Object.values(S.days).filter(d=>d.rating!=null).length,td=new Date();
+Object.assign(T.da,{newT:"Ny smagning",delT:"Slet denne smagning",date:"Dato",conf:"Slette denne smagning?"});
+Object.assign(T.en,{newT:"New tasting",delT:"Delete this tasting",date:"Date",conf:"Delete this tasting?"});
+const newE=()=>({rating:null,bq:4,tags:[],date:new Date().toISOString().slice(0,10)});let ei=0;
+function cal(v){const m=mu(),days=Object.values(S.days),rated=days.filter(d=>dayAvg(d)).length,td=new Date();
  let h=`<div class="card"><span class="mu">${t("rated")}</span> <b>${rated}/24</b> · <span class="mu">${t("avg")}</span> <b>${m==null?"–":m.toFixed(1)}</b>
  <div><button class="btn" id="ex">${t("exp")}</button></div><div id="io"></div>${syncUI()}</div><div class="grid">`;
- for(let n=1;n<=24;n++){const d=S.days[n]||{},r=d.rating;
+ for(let n=1;n<=24;n++){const d=S.days[n]||{},a=dayAvg(d),r=a?a.v:null;
   const bg=r==null?"":`background:color-mix(in srgb,${r>=6?"var(--ok)":"var(--bad)"} ${Math.round(Math.abs(r-5.5)*14)}%,var(--card))`;
-  h+=`<button class="door ${n==td.getDate()&&td.getMonth()==11?"today":""}" style="${bg}" data-n="${n}"><b>${n}</b><span>${esc(d.name||d.country||"—")}${r!=null?" · "+r:""}</span></button>`}
+  h+=`<button class="door ${n==td.getDate()&&td.getMonth()==11?"today":""}" style="${bg}" data-n="${n}"><b>${n}</b><span>${esc(d.name||d.country||"—")}${r!=null?" · "+r.toFixed(1)+(a.n>1?" ("+a.n+"×)":""):""}</span></button>`}
  v.innerHTML=h+"</div>";
- v.querySelectorAll(".door").forEach(b=>b.onclick=()=>{cur=+b.dataset.n;tab="day";view()});
+ v.querySelectorAll(".door").forEach(b=>b.onclick=()=>{cur=+b.dataset.n;ei=0;tab="day";view()});
  document.getElementById("ex").onclick=()=>{document.getElementById("io").innerHTML=`<textarea id="ta">${esc(JSON.stringify(S))}</textarea><button class="btn pri" id="im">${t("imp")}</button>`;
   document.getElementById("im").onclick=()=>{try{const o=JSON.parse(document.getElementById("ta").value);if(o&&o.days){S=o;mig();save();view()}}catch(e){alert(t("badData"))}}}}
 function day(v){const d=D(cur),inp=(k,l,ph)=>`<div><label>${l}</label><input data-f="${k}" ${ph?`placeholder="${ph}"`:""} value="${esc(d[k])}"></div>`;
- d.show=d.show||[];const shown=EX.filter(k=>d.show.includes(k)||d[k]),hidden=EX.filter(k=>!shown.includes(k));
+ d.show=d.show||[];d.entries=d.entries||[];if(!d.entries.length)d.entries.push(newE());if(ei>=d.entries.length)ei=d.entries.length-1;const e=d.entries[ei];
+ const shown=EX.filter(k=>d.show.includes(k)||d[k]),hidden=EX.filter(k=>!shown.includes(k));
  let h=`<div class="seg" style="margin-bottom:10px"><button id="pv">← ${t("day")} ${Math.max(1,cur-1)}</button><button class="on">${t("day")} ${cur}</button><button id="nx">${t("day")} ${Math.min(24,cur+1)} →</button></div>
  <div class="card"><h2 style="margin-top:0">${t("info")}</h2><div class="f">
  <div><label>${t("country")}</label><input list="cl" data-f="country" value="${esc(d.country)}"><datalist id="cl">${CO.map(c=>`<option value="${cn(c)}">`).join("")}</datalist></div>
  ${inp("region",t("region"))}${inp("altitude",t("alt"))}${inp("process",t("process"))}${shown.map(k=>inp(k,t(k))).join("")}</div>
  <label style="margin-top:10px">${t("official")}</label><input data-f="official" placeholder="${t("officialPh")}" value="${esc(d.official)}">
  ${hidden.length?`<div style="margin-top:10px" class="mu">${t("addf")} ${hidden.map(k=>`<button class="btn" data-add="${k}" style="padding:3px 10px;margin:2px">+ ${t(k)}</button>`).join("")}</div>`:""}</div>
+ <div class="seg" id="ec" style="flex-wrap:wrap;margin-bottom:10px">${d.entries.map((x,i)=>`<button data-i="${i}" class="${i==ei?"on":""}">${i+1}${x.date?" · "+x.date.slice(5).split("-").reverse().join("/"):""}${x.rating!=null?" · "+x.rating:""}</button>`).join("")}<button id="ne" style="flex:0 0 auto;padding:8px 14px">+ ${t("newT")}</button></div>
  <div class="card"><h2 style="margin-top:0">${t("wheel")}</h2><div class="mu">${t("wheelHint")}</div><div id="wh"></div></div>
- <div class="card"><h2 style="margin-top:0">${t("verdict")}</h2>
- <label>${t("rating")}: <b id="rv">${d.rating==null?t("notRated"):d.rating+"/10"}</b></label><input type="range" min="1" max="10" step="0.5" id="rt" value="${d.rating==null?5:d.rating}">
+ <div class="card"><h2 style="margin-top:0">${t("verdict")} #${ei+1}</h2>
+ <label>${t("rating")}: <b id="rv">${e.rating==null?t("notRated"):e.rating+"/10"}</b></label><input type="range" min="1" max="10" step="0.5" id="rt" value="${e.rating==null?5:e.rating}">
  <label style="margin-top:12px">${t("brewQ")}</label>
- <div class="seg" id="bq">${[1,2,3,4,5].map(i=>`<button data-q="${i}" class="${(d.bq||4)==i?"on":""}">${t("bq")[i-1]}</button>`).join("")}</div>
- <div class="f" style="margin-top:12px"><div><label>${t("method")}</label><input list="bm" data-f="method" placeholder="${t("methodPh")}" value="${esc(d.method)}"><datalist id="bm">${t("bm").map(x=>`<option value="${x}">`).join("")}</datalist></div>${inp("recipe",t("recipe"),"15 g / 250 g, 93°C, 2:45")}</div>
- <label style="margin-top:10px">${t("brewNote")}</label><textarea data-f="brew">${esc(d.brew)}</textarea>
- <label style="margin-top:10px">${t("tasteNote")}</label><textarea data-f="notes">${esc(d.notes)}</textarea>
- <div id="sc" style="margin-top:10px"></div></div>`;
+ <div class="seg" id="bq">${[1,2,3,4,5].map(i=>`<button data-q="${i}" class="${(e.bq||4)==i?"on":""}">${t("bq")[i-1]}</button>`).join("")}</div>
+ <div class="f" style="margin-top:12px"><div><label>${t("date")}</label><input type="date" data-e="date" value="${esc(e.date)}"></div>
+ <div><label>${t("method")}</label><input list="bm" data-e="method" placeholder="${t("methodPh")}" value="${esc(e.method)}"><datalist id="bm">${t("bm").map(x=>`<option value="${x}">`).join("")}</datalist></div>
+ <div><label>${t("recipe")}</label><input data-e="recipe" placeholder="15 g / 250 g, 93°C, 2:45" value="${esc(e.recipe)}"></div></div>
+ <label style="margin-top:10px">${t("brewNote")}</label><textarea data-e="brew">${esc(e.brew)}</textarea>
+ <label style="margin-top:10px">${t("tasteNote")}</label><textarea data-e="notes">${esc(e.notes)}</textarea>
+ <div id="sc" style="margin-top:10px"></div><button class="btn" id="de" style="margin-top:10px">${t("delT")}</button></div>`;
  v.innerHTML=h;
- const draw=()=>{const g=tagsOf(d),el=document.getElementById("wh");
+ const draw=()=>{const g=tagsOf(d,e),el=document.getElementById("wh");
   el.innerHTML=wheel((n,c,cat)=>cat?[c,CATS.find(x=>x[0]==n)[3].some(s=>g.has(s.split("|")[0]))?1:.3]:[c,g.has(n)?1:.2]);
-  el.querySelectorAll("path[data-n]").forEach(p=>p.onclick=()=>{const n=p.dataset.n,i=d.tags.indexOf(n);i<0?d.tags.push(n):d.tags.splice(i,1);save();draw()});
-  document.getElementById("sc").innerHTML=[...g].map(x=>`<span class="pill">${nm(LV[x])}</span>`).join("")+score(d)};
+  el.querySelectorAll("path[data-n]").forEach(p=>p.onclick=()=>{e.tags=e.tags||[];const n=p.dataset.n,i=e.tags.indexOf(n);i<0?e.tags.push(n):e.tags.splice(i,1);save();draw()});
+  document.getElementById("sc").innerHTML=[...g].map(x=>`<span class="pill">${nm(LV[x])}</span>`).join("")+score(e)};
  draw();
  v.querySelectorAll("[data-f]").forEach(i=>i.oninput=()=>{d[i.dataset.f]=i.value;save();draw()});
+ v.querySelectorAll("[data-e]").forEach(i=>i.oninput=()=>{e[i.dataset.e]=i.value;save();draw()});
  v.querySelectorAll("[data-add]").forEach(b=>b.onclick=()=>{d.show.push(b.dataset.add);save();view()});
- const rt=document.getElementById("rt");rt.oninput=()=>{d.rating=+rt.value;document.getElementById("rv").textContent=d.rating+"/10";save();draw()};
- v.querySelectorAll("#bq button").forEach(b=>b.onclick=()=>{d.bq=+b.dataset.q;v.querySelectorAll("#bq button").forEach(x=>x.className=x==b?"on":"");save();draw()});
- document.getElementById("pv").onclick=()=>{cur=Math.max(1,cur-1);view()};document.getElementById("nx").onclick=()=>{cur=Math.min(24,cur+1);view()}}
+ v.querySelectorAll("#ec [data-i]").forEach(b=>b.onclick=()=>{ei=+b.dataset.i;view()});
+ document.getElementById("ne").onclick=()=>{d.entries.push(newE());ei=d.entries.length-1;save();view()};
+ document.getElementById("de").onclick=()=>{if(confirm(t("conf"))){d.entries.splice(ei,1);ei=Math.max(0,ei-1);save();view()}};
+ const rt=document.getElementById("rt");rt.oninput=()=>{e.rating=+rt.value;document.getElementById("rv").textContent=e.rating+"/10";save();draw()};
+ v.querySelectorAll("#bq button").forEach(b=>b.onclick=()=>{e.bq=+b.dataset.q;v.querySelectorAll("#bq button").forEach(x=>x.className=x==b?"on":"");save();draw()});
+ document.getElementById("pv").onclick=()=>{cur=Math.max(1,cur-1);ei=0;view()};document.getElementById("nx").onclick=()=>{cur=Math.min(24,cur+1);ei=0;view()}}
 function score(d){if(d.rating==null)return"";const w=WQ[d.bq||4];return`<div class="mu" style="margin-top:8px">${t("w1")} ${Math.round(w*100)}% ${t("w2")} ${w.toFixed(2)} ${t("w3")}${w<.65?t("w4"):""}.</div>`}
 function bars(list,fmt){if(!list.length)return`<div class="mu">${t("few")}</div>`;const mx=Math.max(1,...list.map(a=>Math.abs(a.d)));
  return list.map(a=>{const p=Math.abs(a.d)/mx*50,pos=a.d>=0;return`<div class="bar"><span>${esc(fmt?fmt(a.k):a.k)}</span><div class="track"><u></u><i style="${pos?"left:50%":"right:50%"};width:${p}%;background:var(--${pos?"ok":"bad"})"></i></div><span class="mu">${a.d>=0?"+":""}${a.d.toFixed(1)} · ${a.n}×</span></div>`}).join("")}
 function mapSvg(){const st={},un=new Set();
- stats(d=>{const c=canon(d.country);if(!c&&d.country&&d.rating!=null)un.add(d.country);return[c?c[0]:""]}).forEach(a=>st[a.k]=a);
+ stats(d=>{const c=canon(d.country);if(!c&&d.country)un.add(d.country);return[c?c[0]:""]}).forEach(a=>st[a.k]=a);
  const X=lo=>(lo+180)*2,Y=la=>(75-la)*2,mx=Math.max(1,...Object.values(st).map(a=>Math.abs(a.d)));
  let h='<svg viewBox="0 30 720 210" style="width:100%;height:auto">';
  LAND.forEach(p=>h+=`<polygon points="${p.map(q=>X(q[0])+","+Y(q[1])).join(" ")}" fill="var(--ln)"/>`);
@@ -154,7 +166,7 @@ function mapSvg(){const st={},un=new Set();
   h+=`<circle cx="${x}" cy="${y}" r="${r}" fill="${a.d>=0?"#2f8f5b":"#c4463d"}" fill-opacity="${(.45+.55*Math.min(1,Math.abs(a.d)/mx)).toFixed(2)}" stroke="#fff" stroke-width="1"><title>${cn(c)}: ${a.v.toFixed(1)} (${a.n}×)</title></circle><text x="${x}" y="${y+r+8}" text-anchor="middle" style="font-size:8px;fill:var(--tx)">${cn(c)}</text>`});
  return h+"</svg>"+(un.size?`<div class="mu">${t("unpl")} ${esc([...un].join(", "))}</div>`:"")}
 function ins(v){const m=mu();if(m==null){v.innerHTML=`<div class="card">${t("none")}</div>`;return}
- const tg=stats(d=>[...tagsOf(d)]),cats=stats(d=>[...new Set([...tagsOf(d)].map(n=>LV[n].cat))]),pr=stats(d=>[(d.process||"").toLowerCase().trim()]),og=stats(d=>{const c=canon(d.country);return[c?c[0]:(d.country||"").trim()]});
+ const tg=stats((d,e)=>[...tagsOf(d,e)]),cats=stats((d,e)=>[...new Set([...tagsOf(d,e)].map(n=>LV[n].cat))]),pr=stats(d=>[(d.process||"").toLowerCase().trim()]),og=stats(d=>{const c=canon(d.country);return[c?c[0]:(d.country||"").trim()]});
  const best=tg.slice(0,3).filter(a=>a.d>0),worst=tg.slice(-3).filter(a=>a.d<0).reverse(),tn=a=>nm(LV[a.k]);
  const ogf=k=>{const c=canon(k);return c?cn(c):k};
  v.innerHTML=`<div class="card"><div class="mu">${t("avgL")}</div><div class="big">${m.toFixed(1)}<span class="mu"> /10</span></div>
